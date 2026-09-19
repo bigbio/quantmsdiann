@@ -437,9 +437,9 @@ workflow DIA {
             // The database the search used. DIA-NN reports no protein sequences, so
             // qpx fills null pg.sequence_coverage, pg.molecular_weight and
             // feature.pg_positions from it for target rows; proteins absent from it
-            // (DIA-NN's internal decoys) stay null. .first() keeps this a value
-            // channel, since ch_searchdb already feeds the library and search steps.
-            ch_searchdb.first()
+            // (DIA-NN's internal decoys) stay null. ch_searchdb is already a value
+            // channel shared with the library and search steps.
+            ch_searchdb
         )
         ch_software_versions = ch_software_versions.mix(QPX_DIANN.out.versions)
         qpx_dataset_ch = QPX_DIANN.out.qpx_dataset
