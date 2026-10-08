@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Fixed`
 
+- Reuse the mass accuracy and scan window that generated the `.quant` files in `FINAL_QUANTIFICATION`. `--mass-acc`, `--mass-acc-ms1` and `--window` are now pipeline-managed in that step.
+- Do not fail DIA-NN steps when `diann_config.cfg` contains no modification flags.
 - Preserve absent SDRF mass tolerances as unknown when automatic mass-accuracy calibration is enabled and preliminary analysis is run. Report the selected calibration mode instead of a misleading default-tolerance warning. Manual fallback and calibration-failure warnings remain; malformed or incomplete SDRF value/unit pairs are rejected in either mode.
 - **InfinDIA:** `--enable_infin_dia` passed `--infin-dia`, which is not a DIA-NN option, to the in-silico library step. DIA-NN ignored it and predicted a library for the whole FASTA. A new `INFIN_DIA_PRESEARCH` step now runs `--pre-search` on the MS files, and its library replaces the predicted one. `--enable_infin_dia` now stops with an error when combined with `--speclib` or `--enable_fine_tuning`.
 - **In-silico library ignored the SDRF m/z range** ([#142](https://github.com/bigbio/quantmsdiann/issues/142)). `INSILICO_LIBRARY_GENERATION` appended `--min/max-pr-mz` and `--min/max-fr-mz` from the params after the SDRF-derived flags in `diann_config.cfg`; DIA-NN keeps the last value of a repeated flag, so the params defaults (400-2400 precursor m/z) always won, while the per-run steps used the SDRF range. The SDRF range now takes precedence and the params fill in only a limit the SDRF does not give (logged when skipped).
