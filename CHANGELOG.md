@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Added`
 
+- QPX export fills `feature.scan` from the `*_ms_info.parquet` files when `--mzml_statistics` produces one for every run. qpx keeps only the runs it has MS info for, so the files are not passed when some runs (for example Bruker `.d` or native `.raw`) have none. `bigbio/qpx/diann` carries a local patch adding the optional `ms_info` input until the change is released in nf-modules.
+
 ### `Changed`
 
 - Synced the nf-core template from **4.1.0** to **4.2.1** (infrastructure files only; no pipeline logic changed): updated `.github/` workflows and composite actions (new `pr-comment.yml` and `fix-linting.yml`, which replace `linting_comment.yml` and `fix_linting.yml`), prettier 3.9.10 in `.pre-commit-config.yaml`, nf-schema 2.7.3 plugin, nft-utils 1.2.1 in `nf-test.config`, `.vscode/extensions.json`, `.nf-test` entries in `.gitignore`, the `multiqc_reports.isBound()` guard in `PIPELINE_COMPLETION`, and the template version in `.nf-core.yml` and the README badge.
