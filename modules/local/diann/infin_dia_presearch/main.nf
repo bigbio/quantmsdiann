@@ -47,7 +47,7 @@ process INFIN_DIA_PRESEARCH {
     // DIA-NN Enterprise license; falls back to a key next to the binary when no path is provided
     license_arg = diann_license ? "--license ${diann_license}" : ""
 
-    stage_ms_files = VersionUtils.isNativeRawMode(params) ?
+    stage_ms_files = VersionUtils.isNativeRawMode(params.mzml_convert, params.diann_version) ?
         (ms_files as List).collect { f ->
             "if [ -L '${f}' ]; then cp -rL '${f}' '${f}.__staged' && rm -f '${f}' && mv '${f}.__staged' '${f}'; fi"
         }.join('\n    ') : ':'
