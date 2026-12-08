@@ -24,7 +24,7 @@ This is **non-negotiable**. All code must pass formatting and style checks befor
 
 - Built with Nextflow DSL2
 - DIA-NN for peptide/protein identification and quantification
-- Supports DIA-NN v1.8.1, v2.1.0, v2.2.0, v2.3.2, and v2.5.0 (latest)
+- Supports DIA-NN v1.8.1, v2.1.0, v2.2.0, v2.3.2, v2.5.0, v2.5.1 and the Enterprise builds v2.5.1 and v2.8.0 (latest)
 - QuantUMS quantification method (DIA-NN >= 1.9.2)
 - Parquet-native output with decoy reporting (DIA-NN >= 2.0)
 - MSstats-compatible output generation (via quantms-utils conversion, no MSstats analysis)
@@ -128,6 +128,7 @@ The pipeline executes the following steps:
 | DDA support                                 | 2.3.2       | `--dda true`           |
 | InfinDIA                                    | 2.3.0       | `--enable_infin_dia`   |
 | DL model fine-tuning & selection            | 2.5.0       | `--extra_args`         |
+| Quant q-value hints, protein-level norm     | 2.8.0       | `--quant_qvalue`, `--protein_quant_qvalue`, `--protein_norm` |
 
 ---
 
@@ -213,6 +214,7 @@ These apply on top of test profiles to override the DIA-NN container version:
 | `diann_v2_2_0` | `ghcr.io/bigbio/diann:2.2.0`     | GHCR |
 | `diann_v2_3_2` | `ghcr.io/bigbio/diann:2.3.2`     | GHCR |
 | `diann_v2_5_0` | `ghcr.io/bigbio/diann:2.5.0`     | GHCR |
+| `diann_v2_8_0_enterprise` | `ghcr.io/bigbio/diann-enterprise:2.8.0` (local build, license at runtime) | none (private) |
 
 ### CI Workflows
 

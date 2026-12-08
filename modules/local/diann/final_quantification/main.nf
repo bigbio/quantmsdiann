@@ -74,6 +74,10 @@ process FINAL_QUANTIFICATION {
     diann_site_ms1_quant = params.site_ms1_quant ? "--site-ms1-quant" : ""
     diann_channel_run_norm = params.channel_run_norm ? "--channel-run-norm" : ""
     diann_channel_spec_norm = params.channel_spec_norm ? "--channel-spec-norm" : ""
+    // DIA-NN >= 2.8.0 (older versions are rejected in workflows/dia.nf)
+    diann_quant_qvalue = params.quant_qvalue != null ? "--quant-qvalue ${params.quant_qvalue}" : ""
+    diann_protein_quant_qvalue = params.protein_quant_qvalue != null ? "--protein-quant-qvalue ${params.protein_quant_qvalue}" : ""
+    diann_protein_norm = params.protein_norm ? "--prot-norm" : ""
 
     """
     # Notes: if .quant files are passed, mzml/.d files are not accessed, so the name needs to be passed but files
@@ -112,6 +116,9 @@ process FINAL_QUANTIFICATION {
             ${diann_site_ms1_quant} \\
             ${diann_channel_run_norm} \\
             ${diann_channel_spec_norm} \\
+            ${diann_quant_qvalue} \\
+            ${diann_protein_quant_qvalue} \\
+            ${diann_protein_norm} \\
             \${mod_flags} \\
             $args \\
             2>&1 | tee diannsummary.log

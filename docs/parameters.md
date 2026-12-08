@@ -58,7 +58,7 @@ This document lists every pipeline parameter organised by category. Default valu
 | Parameter            | Type    | Default | Description                                                                                                                                                                                                     |
 | -------------------- | ------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--diann_version`    | string  | `1.8.1` | DIA-NN version used by the workflow. Controls version-dependent flags (e.g. `--monitor-mod` for 1.8.x). See [DIA-NN Version Selection](usage.md#dia-nn-version-selection).                                      |
-| `--diann_enterprise` | boolean | `false` | Set automatically by `-profile diann_v2_5_1_enterprise`; marks the Enterprise build and unlocks `--enable_kb`. Not set manually in normal use.                                                                  |
+| `--diann_enterprise` | boolean | `false` | Set automatically by `-profile diann_v2_5_1_enterprise` or `diann_v2_8_0_enterprise`; marks the Enterprise build and unlocks `--enable_kb`. Not set manually in normal use.                                     |
 | `--enable_kb`        | boolean | `false` | Add the Enterprise Knowledge Base (`--kb`) to the first-pass search. Boosts IDs, mainly on human data. Requires the Enterprise build. See [DIA-NN Enterprise](usage.md#dia-nn-enterprise).                      |
 | `--diann_license`    | string  | `null`  | Path to the DIA-NN Enterprise license key, passed as `--license`. Unset = rely on a key next to the binary. The key is a per-user secret — never commit it.                                                     |
 | `--debug_level`      | integer | `3`     | DIA-NN debug/verbosity level (0-4). Higher values produce more verbose logs.                                                                                                                                    |
@@ -87,6 +87,18 @@ The following DIA-NN 2.5.0 flags are not exposed as pipeline parameters but can 
 | `--tune-lr <X>`          | Fine-tuning learning rate (default: 0.0005).                                                     |
 | `--tune-restrict-layers` | Keep RNN layer weights fixed during fine-tuning (except cysteine embeddings).                    |
 | `--tune-level <N>`       | Limit fine-tuning to a specific model distillation level (0, 1, or 2).                           |
+
+### DIA-NN 2.8.0 parameters
+
+DIA-NN 2.8.0 (Enterprise build, `-profile diann_v2_8_0_enterprise`) adds the following options to `FINAL_QUANTIFICATION`. The pipeline errors if any of them is set with an older DIA-NN version.
+
+| Parameter                | Type    | Default | Description                                                                                                                                                                                                                  |
+| ------------------------ | ------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--quant_qvalue`         | number  | `null`  | Preferred precursor q-value at which precursor intensities are used for cross-run quantification. Maps to `--quant-qvalue`. Unset = DIA-NN default (0.01). A hint to DIA-NN, not a report filter (see `--precursor_qvalue`). |
+| `--protein_quant_qvalue` | number  | `null`  | Preferred precursor q-value at which precursors are prioritised for protein quantification. Maps to `--protein-quant-qvalue`. Unset = DIA-NN default (0.01).                                                                 |
+| `--protein_norm`         | boolean | `false` | Enable protein-level normalisation. Maps to `--prot-norm`.                                                                                                                                                                   |
+
+Other options new in DIA-NN 2.8.0 are not pipeline parameters and can be passed via `--extra_args`: `--cv <N>` (analyse only one FAIMS compensation voltage, Thermo `.raw`), `--multi-cv` (analyse each FAIMS compensation voltage of multi-CV runs as a separate run), `--fwhm <X>` (expected peak FWHM hint), and the Enterprise PRM / hybrid-DIA modes `--prm`, `--hybrid` and `--max-prm-win <X>`.
 
 > **Note:** `--parent` and `--aa-eq` are blocked from `--extra_args` — they are managed as pipeline parameters (`--aa_eq`). `--parent` is container-managed and overriding it would break model discovery.
 

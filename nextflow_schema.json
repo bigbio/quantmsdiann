@@ -302,13 +302,13 @@
                 },
                 "diann_enterprise": {
                     "type": "boolean",
-                    "description": "Set automatically by -profile diann_v2_5_1_enterprise. Marks the DIA-NN Enterprise build and unlocks --enable_kb. Do not set manually unless using a custom Enterprise container.",
+                    "description": "Set automatically by -profile diann_v2_5_1_enterprise or diann_v2_8_0_enterprise. Marks the DIA-NN Enterprise build and unlocks --enable_kb. Do not set manually unless using a custom Enterprise container.",
                     "fa_icon": "fas fa-certificate",
                     "default": false
                 },
                 "enable_kb": {
                     "type": "boolean",
-                    "description": "Add the DIA-NN Enterprise Knowledge Base (--kb) to the first-pass search. Boosts identifications, primarily on human data. Requires the Enterprise build (-profile diann_v2_5_1_enterprise).",
+                    "description": "Add the DIA-NN Enterprise Knowledge Base (--kb) to the first-pass search. Boosts identifications, primarily on human data. Requires the Enterprise build (-profile diann_v2_5_1_enterprise or diann_v2_8_0_enterprise).",
                     "fa_icon": "fas fa-brain",
                     "default": false
                 },
@@ -584,6 +584,27 @@
                     "type": "boolean",
                     "description": "Enable --site-ms1-quant to use MS1 apex intensities for PTM site quantification (DIA-NN >= 2.0).",
                     "fa_icon": "fas fa-crosshairs",
+                    "default": false
+                },
+                "quant_qvalue": {
+                    "type": ["number", "null"],
+                    "description": "Preferred precursor q-value at which precursor intensities are used for cross-run quantification. Maps to --quant-qvalue (DIA-NN >= 2.8.0). Unset = DIA-NN default (0.01).",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "fa_icon": "fas fa-filter",
+                    "help_text": "A hint to DIA-NN, not a report filter: precursors below this q-value are preferred for relative quantification across the experiment. Report and matrix filtering stay controlled by --precursor_qvalue, --matrix_qvalue and --matrix_spec_q."
+                },
+                "protein_quant_qvalue": {
+                    "type": ["number", "null"],
+                    "description": "Preferred precursor q-value at which precursors are prioritised for protein quantification. Maps to --protein-quant-qvalue (DIA-NN >= 2.8.0). Unset = DIA-NN default (0.01).",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "fa_icon": "fas fa-filter"
+                },
+                "protein_norm": {
+                    "type": "boolean",
+                    "description": "Enable protein-level normalisation. Maps to --prot-norm (DIA-NN >= 2.8.0).",
+                    "fa_icon": "fas fa-balance-scale",
                     "default": false
                 },
                 "enable_fine_tuning": {

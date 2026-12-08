@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Added`
 
+- **DIA-NN 2.8.0 (Enterprise).** New profile `diann_v2_8_0_enterprise` (`ghcr.io/bigbio/diann-enterprise:2.8.0`, built locally from the Enterprise recipe in quantms-containers; no license in the image, pass it with `--diann_license`). Knowledge Base (`--enable_kb`) is on by default, as for 2.5.1 Enterprise. Three 2.8.0 options of `FINAL_QUANTIFICATION` are now parameters: `--quant_qvalue` (`--quant-qvalue`), `--protein_quant_qvalue` (`--protein-quant-qvalue`) and `--protein_norm` (`--prot-norm`). Setting any of them with an older DIA-NN version stops the run with an error, and the flags are stripped from `--extra_args` in `FINAL_QUANTIFICATION`. The other 2.8.0 options (FAIMS `--cv` / `--multi-cv`, `--fwhm`, PRM / hybrid-DIA) can be passed with `--extra_args`.
+
 ### `Changed`
 
 - Synced the nf-core template from **4.1.0** to **4.2.1** (infrastructure files only; no pipeline logic changed): updated `.github/` workflows and composite actions (new `pr-comment.yml` and `fix-linting.yml`, which replace `linting_comment.yml` and `fix_linting.yml`), prettier 3.9.10 in `.pre-commit-config.yaml`, nf-schema 2.7.3 plugin, nft-utils 1.2.1 in `nf-test.config`, `.vscode/extensions.json`, `.nf-test` entries in `.gitignore`, the `multiqc_reports.isBound()` guard in `PIPELINE_COMPLETION`, and the template version in `.nf-core.yml` and the README badge.
