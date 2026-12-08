@@ -98,7 +98,9 @@ DIA-NN 2.8.0 (Enterprise build, `-profile diann_v2_8_0_enterprise`) adds the fol
 | `--protein_quant_qvalue` | number  | `null`  | Preferred precursor q-value at which precursors are prioritised for protein quantification. Maps to `--protein-quant-qvalue`. Unset = DIA-NN default (0.01).                                                                 |
 | `--protein_norm`         | boolean | `false` | Enable protein-level normalisation. Maps to `--prot-norm`.                                                                                                                                                                   |
 
-Other options new in DIA-NN 2.8.0 are not pipeline parameters and can be passed via `--extra_args`: `--cv <N>` (analyse only one FAIMS compensation voltage, Thermo `.raw`), `--multi-cv` (analyse each FAIMS compensation voltage of multi-CV runs as a separate run), `--fwhm <X>` (expected peak FWHM hint), and the Enterprise PRM / hybrid-DIA modes `--prm`, `--hybrid` and `--max-prm-win <X>`.
+Other options new in DIA-NN 2.8.0 are not pipeline parameters. `--cv <N>` (analyse only the scans of one FAIMS compensation voltage, Thermo `.raw`) and `--fwhm <X>` (expected peak FWHM hint) can be passed via `--extra_args`.
+
+> **Note:** the PRM and hybrid-DIA modes (`--prm`, `--hybrid`, `--max-prm-win`) and FAIMS `--multi-cv` make DIA-NN report additional runs that are not in the experimental design (hybrid-DIA reports the targeted scans of each run as a separate run with the suffix `-PRM`; `--multi-cv` analyses each compensation voltage as a separate run). The MSstats conversion joins the report to the design by run name, so rows of such runs would be missing from the MSstats input, while the DIA-NN report keeps them. These modes are therefore not supported through `--extra_args` yet.
 
 > **Note:** `--parent` and `--aa-eq` are blocked from `--extra_args` — they are managed as pipeline parameters (`--aa_eq`). `--parent` is container-managed and overriding it would break model discovery.
 

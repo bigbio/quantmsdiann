@@ -49,6 +49,12 @@ process FINAL_QUANTIFICATION {
     // Strip flags managed by the pipeline from extra_args to prevent silent conflicts.
     // Blocked flags are defined centrally in lib/BlockedFlags.groovy — edit there, not here.
     args = BlockedFlags.strip('FINAL_QUANTIFICATION', args, log)
+    // --no-prot-norm in extra_args would come after --prot-norm and switch protein-level normalisation off again
+    def no_prot_norm = /(?<=^|\s)--no-prot-norm(?=\s|$)/
+    if (params.protein_norm && args =~ no_prot_norm) {
+        log.warn "DIA-NN: '--no-prot-norm' in extra_args conflicts with --protein_norm and will be stripped from FINAL_QUANTIFICATION."
+        args = args.replaceAll(no_prot_norm, '').trim()
+    }
 
     scan_window = params.scan_window_automatic ? "--individual-windows" : "--window $params.scan_window"
     species_genes = params.species_genes ? "--species-genes": ""
