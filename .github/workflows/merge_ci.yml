@@ -56,11 +56,16 @@ jobs:
       - name: Disk space cleanup
         uses: jlumbroso/free-disk-space@v1.3.1
 
+      - name: Stage test data
+        uses: ./.github/actions/stage-test-data
+        with:
+          test_profile: ${{ env.TEST_PROFILE }}
+
       - name: Run pipeline with test data
         run: |
           nextflow run ${GITHUB_WORKSPACE} \
             -profile $TEST_PROFILE,$EXEC_PROFILE \
-            --outdir ${TEST_PROFILE}_results
+            --outdir ${TEST_PROFILE}_results $TEST_DATA_ARGS
 
       - name: Gather failed logs
         if: failure() || cancelled()
@@ -141,11 +146,16 @@ jobs:
       - name: Disk space cleanup
         uses: jlumbroso/free-disk-space@v1.3.1
 
+      - name: Stage test data
+        uses: ./.github/actions/stage-test-data
+        with:
+          test_profile: ${{ env.TEST_PROFILE }}
+
       - name: Run pipeline with test data
         run: |
           nextflow run ${GITHUB_WORKSPACE} \
             -profile $TEST_PROFILE,$DIANN_VERSION,$EXEC_PROFILE \
-            --outdir ${TEST_PROFILE}_${DIANN_VERSION}_results
+            --outdir ${TEST_PROFILE}_${DIANN_VERSION}_results $TEST_DATA_ARGS
 
       - name: Gather failed logs
         if: failure() || cancelled()
@@ -236,11 +246,16 @@ jobs:
       - name: Disk space cleanup
         uses: jlumbroso/free-disk-space@v1.3.1
 
+      - name: Stage test data
+        uses: ./.github/actions/stage-test-data
+        with:
+          test_profile: ${{ env.TEST_PROFILE }}
+
       - name: Run pipeline with test data
         run: |
           nextflow run ${GITHUB_WORKSPACE} \
             -profile $TEST_PROFILE,$DIANN_VERSION,$EXEC_PROFILE \
-            --outdir ${TEST_PROFILE}_${DIANN_VERSION}_results
+            --outdir ${TEST_PROFILE}_${DIANN_VERSION}_results $TEST_DATA_ARGS
 
       - name: Gather failed logs
         if: failure() || cancelled()

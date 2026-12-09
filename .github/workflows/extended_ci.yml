@@ -60,15 +60,20 @@ jobs:
       - name: Disk space cleanup
         uses: jlumbroso/free-disk-space@v1.3.1
 
+      - name: Stage test data
+        uses: ./.github/actions/stage-test-data
+        with:
+          test_profile: ${{ env.TEST_PROFILE }}
+
       - name: Run pipeline with test data
         if: github.ref != 'refs/heads/master' && github.event.pull_request.base.ref != 'master'
         run: |
-          nextflow run ${GITHUB_WORKSPACE} -profile $TEST_PROFILE,$EXEC_PROFILE,dev --outdir ${TEST_PROFILE}_${EXEC_PROFILE}_results
+          nextflow run ${GITHUB_WORKSPACE} -profile $TEST_PROFILE,$EXEC_PROFILE,dev --outdir ${TEST_PROFILE}_${EXEC_PROFILE}_results $TEST_DATA_ARGS
 
       - name: Run pipeline with test data (master branch)
         if: github.ref == 'refs/heads/master' || github.event.pull_request.base.ref == 'master'
         run: |
-          nextflow run ${GITHUB_WORKSPACE} -profile $TEST_PROFILE,$EXEC_PROFILE --outdir ${TEST_PROFILE}_${EXEC_PROFILE}_results
+          nextflow run ${GITHUB_WORKSPACE} -profile $TEST_PROFILE,$EXEC_PROFILE --outdir ${TEST_PROFILE}_${EXEC_PROFILE}_results $TEST_DATA_ARGS
 
       - name: Gather failed logs
         if: failure() || cancelled()
@@ -154,15 +159,20 @@ jobs:
       - name: Disk space cleanup
         uses: jlumbroso/free-disk-space@v1.3.1
 
+      - name: Stage test data
+        uses: ./.github/actions/stage-test-data
+        with:
+          test_profile: ${{ env.TEST_PROFILE }}
+
       - name: Run pipeline with test data
         if: github.ref != 'refs/heads/master' && github.event.pull_request.base.ref != 'master'
         run: |
-          nextflow run ${GITHUB_WORKSPACE} -profile $TEST_PROFILE,$EXEC_PROFILE,dev --outdir ${TEST_PROFILE}_${EXEC_PROFILE}_results
+          nextflow run ${GITHUB_WORKSPACE} -profile $TEST_PROFILE,$EXEC_PROFILE,dev --outdir ${TEST_PROFILE}_${EXEC_PROFILE}_results $TEST_DATA_ARGS
 
       - name: Run pipeline with test data (master branch)
         if: github.ref == 'refs/heads/master' || github.event.pull_request.base.ref == 'master'
         run: |
-          nextflow run ${GITHUB_WORKSPACE} -profile $TEST_PROFILE,$EXEC_PROFILE --outdir ${TEST_PROFILE}_${EXEC_PROFILE}_results
+          nextflow run ${GITHUB_WORKSPACE} -profile $TEST_PROFILE,$EXEC_PROFILE --outdir ${TEST_PROFILE}_${EXEC_PROFILE}_results $TEST_DATA_ARGS
 
       - name: Gather failed logs
         if: failure() || cancelled()
@@ -245,15 +255,20 @@ jobs:
       - name: Disk space cleanup
         uses: jlumbroso/free-disk-space@v1.3.1
 
+      - name: Stage test data
+        uses: ./.github/actions/stage-test-data
+        with:
+          test_profile: ${{ env.TEST_PROFILE }}
+
       - name: Run pipeline with test data
         if: github.ref != 'refs/heads/master' && github.event.pull_request.base.ref != 'master'
         run: |
-          nextflow run ${GITHUB_WORKSPACE} -profile $TEST_PROFILE,$EXEC_PROFILE,dev --outdir ${TEST_PROFILE}_${EXEC_PROFILE}_results
+          nextflow run ${GITHUB_WORKSPACE} -profile $TEST_PROFILE,$EXEC_PROFILE,dev --outdir ${TEST_PROFILE}_${EXEC_PROFILE}_results $TEST_DATA_ARGS
 
       - name: Run pipeline with test data (master branch)
         if: github.ref == 'refs/heads/master' || github.event.pull_request.base.ref == 'master'
         run: |
-          nextflow run ${GITHUB_WORKSPACE} -profile $TEST_PROFILE,$EXEC_PROFILE --outdir ${TEST_PROFILE}_${EXEC_PROFILE}_results
+          nextflow run ${GITHUB_WORKSPACE} -profile $TEST_PROFILE,$EXEC_PROFILE --outdir ${TEST_PROFILE}_${EXEC_PROFILE}_results $TEST_DATA_ARGS
 
       - name: Gather failed logs
         if: failure() || cancelled()
