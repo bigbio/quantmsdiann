@@ -7,11 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Added`
 
-- QPX export fills `feature.scan` from the `*_ms_info.parquet` files when `--mzml_statistics` produces one for every run. qpx keeps only the runs it has MS info for, so the files are not passed when some runs (for example Bruker `.d` or native `.raw`) have none. qpx 1.1.6 is required: 1.1.5 wrote DIA-NN 1.8 `MS2.Scan`, a 0-based position among a run's MS2 spectra, as the native scan number.
+- QPX export fills `feature.scan` from the `*_ms_info.parquet` files when `--mzml_statistics` produces one for every run. qpx keeps only the runs it has MS info for, so the files are not passed when some runs (for example Bruker `.d` or native `.raw`) have none. qpx 1.1.6 or later is required: 1.1.5 wrote DIA-NN 1.8 `MS2.Scan`, a 0-based position among a run's MS2 spectra, as the native scan number.
 
 ### `Changed`
 
 - Synced the nf-core template from **4.1.0** to **4.2.1** (infrastructure files only; no pipeline logic changed): updated `.github/` workflows and composite actions (new `pr-comment.yml` and `fix-linting.yml`, which replace `linting_comment.yml` and `fix_linting.yml`), prettier 3.9.10 in `.pre-commit-config.yaml`, nf-schema 2.7.3 plugin, nft-utils 1.2.1 in `nf-test.config`, `.vscode/extensions.json`, `.nf-test` entries in `.gitignore`, the `multiqc_reports.isBound()` guard in `PIPELINE_COMPLETION`, and the template version in `.nf-core.yml` and the README badge.
+- Bumped `qpx` to `1.4.0` (QPX specification 1.4) via the shared `bigbio/qpx/diann` nf-module, which now installs qpx from Bioconda and runs the BioContainers image instead of PyPI and `ghcr.io/bigbio/qpx`, and no longer passes `--compression` (removed in qpx 1.4.0). In the QPX output, `additional_scores` and `cv_params` of `feature` and `pg` are structs with one field per score or parameter instead of lists of name/value entries; the precursor and global q-values move from `additional_scores` to the `precursor_qvalue` and `global_qvalue` columns; the scores, parameters and additional intensities keep DIA-NN report columns that were dropped before, such as `Empirical.Quality` and `FWHM`, where the report has them (bigbio/qpx#422); `sample` gains a `factor_<name>` column for each SDRF `factor value[<name>]` and a `<characteristic>_accession` column with the ontology accessions the SDRF gives a characteristic; `pg` gains `anchor_run`, the first run of `grouped_runs`; the dataset adds a `pepmap` view (every protein each target peptidoform maps to), a `protein` view (from the FASTA) and a copy of the SDRF (`<prefix>.sdrf.tsv`); feature ids change.
 - Removed the stale `--diann_speclib` references from the documentation. The parameter is named `--speclib` (`nextflow.config`, `nextflow_schema.json`, and the `params.speclib` branch in `workflows/dia.nf` that skips `INSILICO_LIBRARY_GENERATION`); `--diann_speclib` was never read by the pipeline, so anyone following the GUI-flag mapping table in `docs/usage.md` would have their spectral library silently ignored and an in-silico library predicted from the FASTA instead. Passing `--diann_speclib` is flagged by nf-schema parameter validation as unrecognised. The workflow diagram (`docs/images/quantmsdiann_workflow.svg`) now also reads `skip if --speclib`.
 
 ### `Fixed`
@@ -28,7 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 | Dependency | Old version | New version |
 | ---------- | ----------- | ----------- |
-| `qpx`      | 1.1.4       | 1.1.6       |
+| `qpx`      | 1.1.4       | 1.4.0       |
 
 ## [2.3.0] bigbio/quantmsdiann — Guangzhou - 2026-08-14
 

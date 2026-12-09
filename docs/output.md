@@ -117,7 +117,10 @@ When `--enable_qpx_export` is set, the pipeline produces a [QPX Parquet dataset]
 
 - `<prefix>.feature.parquet` — precursor-level features; `scan` is filled when `--mzml_statistics` produces `*_ms_info.parquet` for every run (mzML or converted `.raw` inputs) and stays empty otherwise
 - `<prefix>.pg.parquet` — protein-group intensities per run
+- `<prefix>.pepmap.parquet` — every protein each target peptidoform maps to
+- `<prefix>.protein.parquet` — name, gene, organism, length and sequence of each protein, from the FASTA
 - `<prefix>.sample.parquet`, `<prefix>.run.parquet` — SDRF-derived metadata
+- `<prefix>.sdrf.tsv` — a copy of the input SDRF
 - `<prefix>.h5mu` — MuData with `precursors` and `proteins` modalities
 
 ```python

@@ -4,11 +4,9 @@ process QPX_DIANN {
     label 'error_retry'
 
     conda "${moduleDir}/environment.yml"
-    // qpx is published to GHCR on every release (immediately available on tag);
-    // a single image serves Docker (native) and Singularity (via docker://).
-    // BioContainers/Galaxy-depot lag the release, so GHCR is used for containers;
-    // -profile conda still resolves the bioconda package in environment.yml.
-    container "ghcr.io/bigbio/qpx:1.1.6"
+    container "${ workflow.containerEngine == 'singularity' && !task.ext.singularity_pull_docker_container ?
+        'https://depot.galaxyproject.org/singularity/qpx:1.4.0--pyhdfd78af_0' :
+        'biocontainers/qpx:1.4.0--pyhdfd78af_0' }"
 
     input:
     path(diann_report)
@@ -65,7 +63,6 @@ process QPX_DIANN {
         --qvalue-threshold ${qvalue} \\
         --max-cpus ${task.cpus} \\
         --max-memory ${task.memory ? task.memory.toGiga() : 4}GB \\
-        --compression zstd \\
         ${args}
 
     # qpx >= 1.1.5 writes the MuData view itself at the end of `convert`
