@@ -37,7 +37,8 @@ nextflow_function {
             then {
                 if (example.error) {
                     assert function.failed
-                    assert function.stdout.any { it.contains(example.error) }
+                    // Nextflow 26.x prints the error to stderr, earlier releases to stdout.
+                    assert (function.stdout + function.stderr).any { it.contains(example.error) }
                 } else {
                     assert function.success
                     assert function.result == example.expected
