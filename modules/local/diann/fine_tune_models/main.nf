@@ -4,8 +4,8 @@ process FINE_TUNE_MODELS {
     label 'diann'
 
     container "${ workflow.containerEngine == 'singularity' && !task.ext.singularity_pull_docker_container ?
-        'https://containers.biocontainers.pro/s3/SingImgsRepo/diann/v1.8.1_cv1/diann_v1.8.1_cv1.img' :
-        'docker.io/biocontainers/diann:v1.8.1_cv1' }"
+        'oras://ghcr.io/bigbio/diann-public-sif:1.8.1' :
+        'ghcr.io/bigbio/diann-public:1.8.1' }"
 
     input:
     path(tune_lib)
@@ -37,7 +37,8 @@ process FINE_TUNE_MODELS {
 
     // Extract mod flags from diann_config.cfg so DIA-NN recognises modifications in the library
     """
-    mod_flags=\$(grep -oP '(--var-mod\\s+\\S+|--fixed-mod\\s+\\S+|--monitor-mod\\s+\\S+|--lib-fixed-mod\\s+\\S+|--original-mods|--channels\\s+.+)' ${diann_config} | tr '\\n' ' ')
+    # grep exits 1 when an unmodified sample has no matching flags.
+    mod_flags=\$({ grep -oP '(--var-mod\\s+\\S+|--fixed-mod\\s+\\S+|--monitor-mod\\s+\\S+|--lib-fixed-mod\\s+\\S+|--original-mods|--channels\\s+.+)' "${diann_config}" || test \$? -eq 1; } | tr '\\n' ' ')
 
     diann   --tune-lib ${tune_lib} \\
             --tune-rt \\

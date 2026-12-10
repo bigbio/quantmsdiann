@@ -13,6 +13,7 @@ include { PRELIMINARY_ANALYSIS        as TUNE_PRELIMINARY_ANALYSIS   } from '../
 include { ASSEMBLE_EMPIRICAL_LIBRARY  } from '../modules/local/diann/assemble_empirical_library/main'
 include { ASSEMBLE_EMPIRICAL_LIBRARY  as TUNE_ASSEMBLE_LIBRARY      } from '../modules/local/diann/assemble_empirical_library/main'
 include { INSILICO_LIBRARY_GENERATION } from '../modules/local/diann/insilico_library_generation/main'
+include { INFIN_DIA_PRESEARCH         } from '../modules/local/diann/infin_dia_presearch/main'
 include { INSILICO_LIBRARY_GENERATION as TUNED_LIBRARY_GENERATION   } from '../modules/local/diann/insilico_library_generation/main'
 include { FINE_TUNE_MODELS            } from '../modules/local/diann/fine_tune_models/main'
 include { INDIVIDUAL_ANALYSIS         } from '../modules/local/diann/individual_analysis/main'
@@ -35,6 +36,7 @@ workflow DIA {
     ch_file_preparation_results
     ch_expdesign
     ch_diann_cfg
+    ch_ms_info // [ *_ms_info.parquet ] from --mzml_statistics, or empty
 
     main:
 
@@ -48,6 +50,10 @@ workflow DIA {
     // Version guard for InfinDIA
     if (params.enable_infin_dia && VersionUtils.versionLessThan(params.diann_version, '2.3.0')) {
         error("InfinDIA requires DIA-NN >= 2.3.0. Current version: ${params.diann_version}. Use -profile diann_v2_3_2")
+    }
+    // InfinDIA builds the library itself, so it replaces both of these library sources
+    if (params.enable_infin_dia && (params.speclib || params.enable_fine_tuning)) {
+        error("--enable_infin_dia cannot be combined with --speclib or --enable_fine_tuning.")
     }
 
     // Version guard for scoring mode
@@ -208,6 +214,16 @@ workflow DIA {
     if (!params.enable_fine_tuning) {
         if (params.speclib != null && params.speclib.toString() != "") {
             speclib = channel.from(file(params.speclib, checkIfExists: true))
+        } else if (params.enable_infin_dia) {
+            // InfinDIA searches the MS files directly instead of predicting a library for the whole FASTA
+            INFIN_DIA_PRESEARCH(
+                ch_file_preparation_results
+                    .map { result -> result[1] }
+                    .collect( sort: { a, b -> file(a).getName() <=> file(b).getName() } ),
+                ch_searchdb, ch_diann_cfg_val, ch_is_dda, ch_diann_license
+            )
+            ch_software_versions = ch_software_versions.mix(INFIN_DIA_PRESEARCH.out.versions)
+            speclib = INFIN_DIA_PRESEARCH.out.library
         } else {
             INSILICO_LIBRARY_GENERATION(ch_searchdb, ch_diann_cfg_val, ch_is_dda, [], [], [], ch_diann_license)
             speclib = INSILICO_LIBRARY_GENERATION.out.predict_speclib
@@ -378,6 +394,7 @@ workflow DIA {
     FINAL_QUANTIFICATION(
         ms_file_names,
         ch_experiment_meta,
+        ch_parsed_vals,
         empirical_lib,
         INDIVIDUAL_ANALYSIS.out.diann_quant.collect(),
         ch_searchdb,
@@ -412,13 +429,33 @@ workflow DIA {
             error("--project_accession is required when --enable_qpx_export is set (used as the QPX output prefix and PRIDE/PX provenance metadata).")
         }
         ch_sdrf_original = channel.fromPath(params.input, checkIfExists: true).first()
+        // qpx keeps only the runs it has MS info for, so the tables are passed only
+        // when every run has one (mzML inputs with --mzml_statistics).
+        ch_qpx_ms_info = ch_ms_info
+            .ifEmpty([])
+            .map { files -> [files] }
+            .combine(ch_file_preparation_results.count())
+            .map { files, runs ->
+                if (files && files.size() != runs) {
+                    log.warn("QPX export: MS info covers ${files.size()} of ${runs} runs, so feature scans are left empty.")
+                }
+                files.size() == runs ? files : []
+            }
+            .first()
 
         QPX_DIANN(
             diann_main_report,
             FINAL_QUANTIFICATION.out.pg_matrix,
             ch_sdrf_original,
             FINAL_QUANTIFICATION.out.log,
-            params.project_accession ?: ''
+            params.project_accession ?: '',
+            // The database the search used. DIA-NN reports no protein sequences, so
+            // qpx fills null pg.sequence_coverage, pg.molecular_weight and
+            // feature.pg_positions from it for target rows; proteins absent from it
+            // (DIA-NN's internal decoys) stay null. ch_searchdb is already a value
+            // channel shared with the library and search steps.
+            ch_searchdb,
+            ch_qpx_ms_info
         )
         ch_software_versions = ch_software_versions.mix(QPX_DIANN.out.versions)
         qpx_dataset_ch = QPX_DIANN.out.qpx_dataset

@@ -5,14 +5,15 @@ process FINAL_QUANTIFICATION {
     label 'error_retry'
 
     container "${ workflow.containerEngine == 'singularity' && !task.ext.singularity_pull_docker_container ?
-        'https://containers.biocontainers.pro/s3/SingImgsRepo/diann/v1.8.1_cv1/diann_v1.8.1_cv1.img' :
-        'docker.io/biocontainers/diann:v1.8.1_cv1' }"
+        'oras://ghcr.io/bigbio/diann-public-sif:1.8.1' :
+        'ghcr.io/bigbio/diann-public:1.8.1' }"
 
     input:
     // Note that the files are passed as names and not paths, this prevents them from being staged
     // in the directory
     val(ms_files)
     val(meta)
+    val(calibration_values)
     path(empirical_library)
     // The quant path is passed, and diann will use the files in the quant directory instead
     // of the ones passed in ms_files.
@@ -50,7 +51,20 @@ process FINAL_QUANTIFICATION {
     // Blocked flags are defined centrally in lib/BlockedFlags.groovy — edit there, not here.
     args = BlockedFlags.strip('FINAL_QUANTIFICATION', args, log)
 
-    scan_window = params.scan_window_automatic ? "--individual-windows" : "--window $params.scan_window"
+    def values = calibration_values.trim().split(',')
+    if ((params.mass_acc_automatic || params.scan_window_automatic) && values[0] != '0') {
+        mass_acc_ms2 = values[0]
+        mass_acc_ms1 = values[1]
+        scan_window = values[2]
+    } else if (meta['precursormasstoleranceunit']?.toLowerCase()?.endsWith('ppm') && meta['fragmentmasstoleranceunit']?.toLowerCase()?.endsWith('ppm')) {
+        mass_acc_ms2 = meta['fragmentmasstolerance']
+        mass_acc_ms1 = meta['precursormasstolerance']
+        scan_window = params.scan_window
+    } else {
+        mass_acc_ms2 = params.mass_acc_ms2
+        mass_acc_ms1 = params.mass_acc_ms1
+        scan_window = params.scan_window
+    }
     species_genes = params.species_genes ? "--species-genes": ""
     prot_inf = params.relaxed_prot_inf ? "--relaxed-prot-inf" : (params.no_prot_inf ? "--no-prot-inf" : "")
     no_norm = params.normalize ? "" : "--no-norm"
@@ -65,7 +79,7 @@ process FINAL_QUANTIFICATION {
     aa_eq = params.aa_eq ? '--aa-eq' : ''
     strip_unknown_mods = params.strip_unknown_mods ? "--strip-unknown-mods" : ""
     // Precursor q-value: explicit param wins, else auto by diann_version (<2.5 -> 0.01, >=2.5 -> 0.05)
-    precursor_qvalue = VersionUtils.resolvePrecursorQvalue(params)
+    precursor_qvalue = VersionUtils.resolvePrecursorQvalue(params.precursor_qvalue, params.diann_version)
     // DIA-NN Enterprise license; falls back to a key next to the binary when no path is provided
     license_arg = diann_license ? "--license ${diann_license}" : ""
     diann_use_quant = params.use_quant ? "--use-quant" : ""
@@ -80,7 +94,8 @@ process FINAL_QUANTIFICATION {
     # do not need to be present.
 
     # Extract --var-mod, --fixed-mod, and --monitor-mod flags from diann_config.cfg
-    mod_flags=\$(grep -oP '(--var-mod\\s+\\S+|--fixed-mod\\s+\\S+|--monitor-mod\\s+\\S+|--lib-fixed-mod\\s+\\S+|--original-mods|--channels\\s+.+)' ${diann_config} | tr '\\n' ' ')
+    # grep exits 1 when an unmodified sample has no matching flags.
+    mod_flags=\$({ grep -oP '(--var-mod\\s+\\S+|--fixed-mod\\s+\\S+|--monitor-mod\\s+\\S+|--lib-fixed-mod\\s+\\S+|--original-mods|--channels\\s+.+)' "${diann_config}" || test \$? -eq 1; } | tr '\\n' ' ')
 
     diann   --lib ${empirical_library} \\
             --fasta ${fasta} \\
@@ -98,6 +113,9 @@ process FINAL_QUANTIFICATION {
             ${license_arg} \\
             --matrix-qvalue $params.matrix_qvalue \\
             --matrix-spec-q $params.matrix_spec_q \\
+            --mass-acc ${mass_acc_ms2} \\
+            --mass-acc-ms1 ${mass_acc_ms1} \\
+            --window ${scan_window} \\
             ${report_decoys} \\
             ${quantums} \\
             ${quantums_train_runs} \\

@@ -2,6 +2,8 @@
 
 ## Introduction
 
+With `--mass_acc_automatic true` and preliminary analysis enabled, absent SDRF MS1/MS2 tolerances are allowed: DIA-NN calibrates them from the data. The pipeline records the missing annotations as unknown and logs the selected automatic mode. It does not fill the SDRF with configured default values. An explicitly provided tolerance must have both a valid numeric value and a supported unit, including in automatic mode. Missing tolerances in manual mode still produce a fallback warning; failures to obtain calibration settings retain their existing warning and fallback behavior.
+
 quantmsdiann is a Nextflow pipeline for DIA-NN-based quantitative mass spectrometry analysis.
 
 ## Running the pipeline
@@ -76,7 +78,7 @@ The pipeline includes several preprocessing steps that can be controlled via par
 
 - **`--reindex_mzml`** (default: `false`) -- Force re-indexing of input mzML files at the start of the pipeline. This fixes common issues with slightly incomplete or outdated mzML files. Outputs from ThermoRawFileParser and the wiff converter are already indexed, so this is off by default; enable it only when supplying pre-built mzML files that may be unindexed.
 
-- **`--mzml_statistics`** (default: `false`) -- Compute MS1/MS2 statistics from mzML files. When enabled, `*_ms_info.parquet` files are generated for each mzML file and used in QC reporting. Bruker `.d` files are always skipped by this step.
+- **`--mzml_statistics`** (default: `false`) -- Compute MS1/MS2 statistics from mzML files. When enabled, `*_ms_info.parquet` files are generated for each mzML file and used in QC reporting. Bruker `.d` files are always skipped by this step. With `--enable_qpx_export`, QPX also fills `feature.scan` from these files when every run has one.
 
 - **`--mzml_features`** (default: `false`) -- Compute MS1-level features during the mzML statistics step. Only available for mzML files.
 
@@ -310,14 +312,14 @@ Parameters are resolved in this priority order:
 
 These parameters are extracted per-file from the SDRF via `convert-diann` and stored in `diann_design.tsv`:
 
-| DIA-NN flag      | SDRF column                                        | Design column            | Steps                   | Notes                                           |
-| ---------------- | -------------------------------------------------- | ------------------------ | ----------------------- | ----------------------------------------------- |
-| `--mass-acc-ms1` | `comment[precursor mass tolerance]`                | `PrecursorMassTolerance` | PRELIMINARY, INDIVIDUAL | Falls back to auto-detect if missing or not ppm |
-| `--mass-acc`     | `comment[fragment mass tolerance]`                 | `FragmentMassTolerance`  | PRELIMINARY, INDIVIDUAL | Falls back to auto-detect if missing or not ppm |
-| `--min-pr-mz`    | `comment[ms1 scan range]` or `comment[ms min mz]`  | `MS1MinMz`               | PRELIMINARY, INDIVIDUAL | Per-file for GPF; global broadest for INSILICO  |
-| `--max-pr-mz`    | `comment[ms1 scan range]` or `comment[ms max mz]`  | `MS1MaxMz`               | PRELIMINARY, INDIVIDUAL | Per-file for GPF; global broadest for INSILICO  |
-| `--min-fr-mz`    | `comment[ms2 scan range]` or `comment[ms2 min mz]` | `MS2MinMz`               | PRELIMINARY, INDIVIDUAL | Per-file for GPF; global broadest for INSILICO  |
-| `--max-fr-mz`    | `comment[ms2 scan range]` or `comment[ms2 max mz]` | `MS2MaxMz`               | PRELIMINARY, INDIVIDUAL | Per-file for GPF; global broadest for INSILICO  |
+| DIA-NN flag      | SDRF column                                        | Design column            | Steps                          | Notes                                          |
+| ---------------- | -------------------------------------------------- | ------------------------ | ------------------------------ | ---------------------------------------------- |
+| `--mass-acc-ms1` | `comment[precursor mass tolerance]`                | `PrecursorMassTolerance` | PRELIMINARY, INDIVIDUAL, FINAL | Auto-detected once, then reused downstream     |
+| `--mass-acc`     | `comment[fragment mass tolerance]`                 | `FragmentMassTolerance`  | PRELIMINARY, INDIVIDUAL, FINAL | Auto-detected once, then reused downstream     |
+| `--min-pr-mz`    | `comment[ms1 scan range]` or `comment[ms min mz]`  | `MS1MinMz`               | PRELIMINARY, INDIVIDUAL        | Per-file for GPF; global broadest for INSILICO |
+| `--max-pr-mz`    | `comment[ms1 scan range]` or `comment[ms max mz]`  | `MS1MaxMz`               | PRELIMINARY, INDIVIDUAL        | Per-file for GPF; global broadest for INSILICO |
+| `--min-fr-mz`    | `comment[ms2 scan range]` or `comment[ms2 min mz]` | `MS2MinMz`               | PRELIMINARY, INDIVIDUAL        | Per-file for GPF; global broadest for INSILICO |
+| `--max-fr-mz`    | `comment[ms2 scan range]` or `comment[ms2 max mz]` | `MS2MaxMz`               | PRELIMINARY, INDIVIDUAL        | Per-file for GPF; global broadest for INSILICO |
 
 ### Global parameters from config
 
@@ -329,7 +331,7 @@ These parameters apply globally across all files. They are set in `diann_config.
 | `--fixed-mod`                                 | (from SDRF)                                        | —                                               | ALL                                      | Fixed modifications from `comment[modification parameters]`     |
 | `--var-mod`                                   | (from SDRF)                                        | —                                               | ALL                                      | Variable modifications from `comment[modification parameters]`  |
 | `--monitor-mod`                               | `--enable_mod_localization` + `--mod_localization` | `false` / `Phospho (S),Phospho (T),Phospho (Y)` | PRELIMINARY, ASSEMBLE, INDIVIDUAL, FINAL | PTM site localization scoring (DIA-NN 1.8.x only)               |
-| `--window`                                    | `--scan_window`                                    | `8`                                             | PRELIMINARY, ASSEMBLE, INDIVIDUAL        | Scan window; auto-detected when `--scan_window_automatic=true`  |
+| `--window`                                    | `--scan_window`                                    | `8`                                             | PRELIMINARY, ASSEMBLE, INDIVIDUAL, FINAL | Scan window; auto-detected when `--scan_window_automatic=true`  |
 | `--quick-mass-acc`                            | `--quick_mass_acc`                                 | `true`                                          | PRELIMINARY                              | Fast mass accuracy calibration                                  |
 | `--min-corr 2 --corr-diff 1 --time-corr-only` | `--performance_mode`                               | `true`                                          | PRELIMINARY                              | High-speed, low-RAM mode                                        |
 | `--pg-level`                                  | `--pg_level`                                       | `2`                                             | INDIVIDUAL, FINAL                        | Protein grouping level                                          |
@@ -381,7 +383,7 @@ If you have an existing DIA-NN GUI (workstation) run and want to reproduce its r
 
 | GUI flag (from `report.log.txt`)                                                                                        | quantmsdiann equivalent                                                                                                                                                                                                                                                                                                                     |
 | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--fasta <db>`, `--fasta-search`, `--predictor`                                                                         | Set automatically by INSILICO_LIBRARY_GENERATION when `--diann_speclib` is unset.                                                                                                                                                                                                                                                           |
+| `--fasta <db>`, `--fasta-search`, `--predictor`                                                                         | Set automatically by INSILICO_LIBRARY_GENERATION when `--speclib` is unset.                                                                                                                                                                                                                                                                 |
 | `--missed-cleavages N`                                                                                                  | `allowed_missed_cleavages: N`                                                                                                                                                                                                                                                                                                               |
 | `--min-pep-len`, `--max-pep-len`                                                                                        | `min_peptide_length`, `max_peptide_length`                                                                                                                                                                                                                                                                                                  |
 | `--min-pr-charge`, `--max-pr-charge`                                                                                    | `min_precursor_charge`, `max_precursor_charge`                                                                                                                                                                                                                                                                                              |
@@ -396,7 +398,7 @@ If you have an existing DIA-NN GUI (workstation) run and want to reproduce its r
 | `--smart-profiling`                                                                                                     | Pass via `--extra_args '--smart-profiling'`.                                                                                                                                                                                                                                                                                                |
 | `--peak-center`                                                                                                         | Pass via `--extra_args '--peak-center'`.                                                                                                                                                                                                                                                                                                    |
 | `--no-ifs-removal`                                                                                                      | Set automatically for DIA-NN < 2.3 (removed upstream in 2.3+).                                                                                                                                                                                                                                                                              |
-| `--qvalue 0.01`                                                                                                         | DIA-NN default; `protein_level_fdr_cutoff: 0.01` controls pmultiqc filtering.                                                                                                                                                                                                                                                               |
+| `--qvalue 0.01`                                                                                                         | `precursor_qvalue: 0.01` (default is 0.01 for DIA-NN < 2.5 and 0.05 for 2.5+); `matrix_qvalue` / `matrix_spec_q` filter the matrices.                                                                                                                                                                                                       |
 | `--matrices`, `--out`, `--out-lib`, `--gen-spec-lib`, `--lib`, `--threads`, `--verbose`, `--temp`, `--f`, `--use-quant` | Managed by the pipeline. Do not pass them.                                                                                                                                                                                                                                                                                                  |
 | `--strip-unknown-mods` (predict modifications the DL predictor does not recognise)                                      | Set `strip_unknown_mods: true`. Forces DIA-NN to predict spectra/RTs/IMs for declared modifications its predictor does not recognise. Without it, in-silico library generation silently _skips_ those precursors (log: `skipping N precursors, unrecognised modifications`), so they never enter the library and are never identified.      |
 
@@ -479,6 +481,14 @@ nextflow run bigbio/quantmsdiann \
     ...
 ```
 
+For example, a semi-specific search (only one peptide terminus must match the enzyme rule) is enabled with DIA-NN's `--semi`, which takes effect when the in-silico library digests the FASTA. On the command line use `--extra_args '--semi'`; in a `-params-file`:
+
+```yaml
+extra_args: "--semi"
+```
+
+A semi-specific library is much larger than a fully specific one, so expect longer library generation and search times.
+
 Flags that conflict with a specific step are **automatically stripped** with a warning. Each module maintains its own block list of managed flags. The table below summarises the key blocked flags per step:
 
 | Step                        | Key blocked flags (managed by pipeline)                                                                                                                                                                                                                                          |
@@ -487,7 +497,7 @@ Flags that conflict with a specific step are **automatically stripped** with a w
 | PRELIMINARY_ANALYSIS        | `--mass-acc`, `--mass-acc-ms1`, `--window`, `--quick-mass-acc`, `--min-corr`, `--corr-diff`, `--time-corr-only`, `--min-pr-mz`, `--max-pr-mz`, `--min-fr-mz`, `--max-fr-mz`, `--monitor-mod`, `--var-mod`, `--fixed-mod`                                                         |
 | ASSEMBLE_EMPIRICAL_LIBRARY  | `--mass-acc`, `--mass-acc-ms1`, `--window`, `--individual-mass-acc`, `--individual-windows`, `--out-lib`, `--gen-spec-lib`, `--rt-profiling`, `--monitor-mod`, `--var-mod`, `--fixed-mod`                                                                                        |
 | INDIVIDUAL_ANALYSIS         | `--mass-acc`, `--mass-acc-ms1`, `--window`, `--pg-level`, `--relaxed-prot-inf`, `--no-ifs-removal`, `--min-pr-mz`, `--max-pr-mz`, `--min-fr-mz`, `--max-fr-mz`, `--monitor-mod`, `--var-mod`, `--fixed-mod`                                                                      |
-| FINAL_QUANTIFICATION        | `--pg-level`, `--species-genes`, `--no-norm`, `--report-decoys`, `--xic`, `--qvalue`, `--window`, `--individual-windows`, `--monitor-mod`, `--var-mod`, `--fixed-mod`                                                                                                            |
+| FINAL_QUANTIFICATION        | `--pg-level`, `--species-genes`, `--no-norm`, `--report-decoys`, `--xic`, `--qvalue`, `--mass-acc`, `--mass-acc-ms1`, `--window`, `--individual-mass-acc`, `--individual-windows`, `--monitor-mod`, `--var-mod`, `--fixed-mod`                                                   |
 
 All steps also block shared infrastructure flags: `--out`, `--temp`, `--threads`, `--verbose`, `--lib`, `--f`, `--fasta`, `--use-quant`, `--matrices`, `--no-main-report`.
 
@@ -520,7 +530,7 @@ The pipeline supports multiple DIA-NN versions via built-in Nextflow profiles. E
 
 - **QuantUMS** (`--quantums`): Requires >= 1.9.2. The `--direct-quant` flag is automatically skipped for DIA-NN 1.8.x where direct quantification is the only mode.
 - **DDA mode** (`--dda`): Requires >= 2.3.2. The pipeline will error if enabled with an older version.
-- **InfinDIA** (`--enable_infin_dia`): Requires >= 2.3.0.
+- **InfinDIA** (`--enable_infin_dia`): Requires >= 2.3.0. DIA-NN pre-searches all MS files against the FASTA (`--pre-search`), and the resulting empirical library replaces the in-silico predicted library. DIA-NN holds the whole FASTA in memory during the pre-search, so very large databases need more memory than the 72 GB first requested for `INFIN_DIA_PRESEARCH`; with a 12.4-million-protein gut metagenome catalogue and 21 runs, the pre-search used 256 GB on 64 CPUs.
 
 Usage:
 
@@ -758,6 +768,23 @@ For full verbose output of all intermediate files (useful for debugging), use th
 ```bash
 nextflow run bigbio/quantmsdiann -profile verbose_modules,docker ...
 ```
+
+### Exporting decoys
+
+By default the DIA-NN main report (`quant_tables/diann_report.parquet`) contains target precursors only. To keep the decoys as well, for example to estimate an FDR across several datasets, set `--report_decoys true` (DIA-NN 2.0 or later). The final DIA-NN step then runs with `--report-decoys`, and decoy rows are marked `Decoy = 1` in the report.
+
+```bash
+nextflow run bigbio/quantmsdiann \
+    --input 'experiment.sdrf.tsv' \
+    --database 'proteins.fasta' \
+    --report_decoys true \
+    --outdir './results' \
+    -profile docker
+```
+
+- The report becomes larger, since it also holds the decoy rows.
+- The MSstats input and the pmultiqc report drop decoy rows, so they are the same with or without this option. The protein and precursor matrices are targets only.
+- When reading the report yourself, filter on `Decoy == 0` to get the targets.
 
 ## QPX Export (Experimental, 2.1.0)
 
