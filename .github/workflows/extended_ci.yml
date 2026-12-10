@@ -60,15 +60,20 @@ jobs:
       - name: Disk space cleanup
         uses: jlumbroso/free-disk-space@v1.3.1
 
+      - name: Stage test data
+        uses: ./.github/actions/stage-test-data
+        with:
+          test_profile: ${{ env.TEST_PROFILE }}
+
       - name: Run pipeline with test data
         if: github.ref != 'refs/heads/master' && github.event.pull_request.base.ref != 'master'
         run: |
-          nextflow run ${GITHUB_WORKSPACE} -profile $TEST_PROFILE,$EXEC_PROFILE,dev --outdir ${TEST_PROFILE}_${EXEC_PROFILE}_results
+          nextflow run ${GITHUB_WORKSPACE} -profile $TEST_PROFILE,$EXEC_PROFILE,dev --outdir ${TEST_PROFILE}_${EXEC_PROFILE}_results $TEST_DATA_ARGS
 
       - name: Run pipeline with test data (master branch)
         if: github.ref == 'refs/heads/master' || github.event.pull_request.base.ref == 'master'
         run: |
-          nextflow run ${GITHUB_WORKSPACE} -profile $TEST_PROFILE,$EXEC_PROFILE --outdir ${TEST_PROFILE}_${EXEC_PROFILE}_results
+          nextflow run ${GITHUB_WORKSPACE} -profile $TEST_PROFILE,$EXEC_PROFILE --outdir ${TEST_PROFILE}_${EXEC_PROFILE}_results $TEST_DATA_ARGS
 
       - name: Gather failed logs
         if: failure() || cancelled()
@@ -147,22 +152,35 @@ jobs:
       - name: Log in to GitHub Container Registry
         env:
           GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
-        if: env.GHCR_TOKEN != ''
+          GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
         run: |
-          echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io -u ${{ secrets.GHCR_USERNAME }} --password-stdin
+          if [ -z "$GHCR_TOKEN" ] || [ -z "$GHCR_USERNAME" ]; then
+            if grep -qE "container *= *'ghcr\.io/" "conf/tests/$TEST_PROFILE.config"; then
+              echo "::warning::Skipping $TEST_PROFILE: GHCR credentials not available (expected for fork PRs)"
+              echo "SKIP_PRIVATE=true" >> "$GITHUB_ENV"
+            fi
+            exit 0
+          fi
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USERNAME" --password-stdin
 
       - name: Disk space cleanup
         uses: jlumbroso/free-disk-space@v1.3.1
 
+      - name: Stage test data
+        if: env.SKIP_PRIVATE != 'true'
+        uses: ./.github/actions/stage-test-data
+        with:
+          test_profile: ${{ env.TEST_PROFILE }}
+
       - name: Run pipeline with test data
-        if: github.ref != 'refs/heads/master' && github.event.pull_request.base.ref != 'master'
+        if: github.ref != 'refs/heads/master' && github.event.pull_request.base.ref != 'master' && env.SKIP_PRIVATE != 'true'
         run: |
-          nextflow run ${GITHUB_WORKSPACE} -profile $TEST_PROFILE,$EXEC_PROFILE,dev --outdir ${TEST_PROFILE}_${EXEC_PROFILE}_results
+          nextflow run ${GITHUB_WORKSPACE} -profile $TEST_PROFILE,$EXEC_PROFILE,dev --outdir ${TEST_PROFILE}_${EXEC_PROFILE}_results $TEST_DATA_ARGS
 
       - name: Run pipeline with test data (master branch)
-        if: github.ref == 'refs/heads/master' || github.event.pull_request.base.ref == 'master'
+        if: (github.ref == 'refs/heads/master' || github.event.pull_request.base.ref == 'master') && env.SKIP_PRIVATE != 'true'
         run: |
-          nextflow run ${GITHUB_WORKSPACE} -profile $TEST_PROFILE,$EXEC_PROFILE --outdir ${TEST_PROFILE}_${EXEC_PROFILE}_results
+          nextflow run ${GITHUB_WORKSPACE} -profile $TEST_PROFILE,$EXEC_PROFILE --outdir ${TEST_PROFILE}_${EXEC_PROFILE}_results $TEST_DATA_ARGS
 
       - name: Gather failed logs
         if: failure() || cancelled()
@@ -245,15 +263,20 @@ jobs:
       - name: Disk space cleanup
         uses: jlumbroso/free-disk-space@v1.3.1
 
+      - name: Stage test data
+        uses: ./.github/actions/stage-test-data
+        with:
+          test_profile: ${{ env.TEST_PROFILE }}
+
       - name: Run pipeline with test data
         if: github.ref != 'refs/heads/master' && github.event.pull_request.base.ref != 'master'
         run: |
-          nextflow run ${GITHUB_WORKSPACE} -profile $TEST_PROFILE,$EXEC_PROFILE,dev --outdir ${TEST_PROFILE}_${EXEC_PROFILE}_results
+          nextflow run ${GITHUB_WORKSPACE} -profile $TEST_PROFILE,$EXEC_PROFILE,dev --outdir ${TEST_PROFILE}_${EXEC_PROFILE}_results $TEST_DATA_ARGS
 
       - name: Run pipeline with test data (master branch)
         if: github.ref == 'refs/heads/master' || github.event.pull_request.base.ref == 'master'
         run: |
-          nextflow run ${GITHUB_WORKSPACE} -profile $TEST_PROFILE,$EXEC_PROFILE --outdir ${TEST_PROFILE}_${EXEC_PROFILE}_results
+          nextflow run ${GITHUB_WORKSPACE} -profile $TEST_PROFILE,$EXEC_PROFILE --outdir ${TEST_PROFILE}_${EXEC_PROFILE}_results $TEST_DATA_ARGS
 
       - name: Gather failed logs
         if: failure() || cancelled()
