@@ -449,6 +449,6 @@ nextflow clean -f
 
 ---
 
-**Last Updated**: 2026-08-14
-**Pipeline Version**: 2.3.0
+**Last Updated**: 2026-12-10
+**Pipeline Version**: 2.4.0
 **Minimum Nextflow**: 25.10.4
