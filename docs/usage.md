@@ -525,11 +525,13 @@ The pipeline supports multiple DIA-NN versions via built-in Nextflow profiles. E
 | `diann_v2_5_0`            | 2.5.0              | `ghcr.io/bigbio/diann:2.5.0`               | Up to 70% more protein IDs. DL model fine-tuning and selection.                                                                              |
 | `diann_v2_5_1`            | 2.5.1              | `ghcr.io/bigbio/diann:2.5.1`               | Academic build of DIA-NN 2.5.1.                                                                                                              |
 | `diann_v2_5_1_enterprise` | 2.5.1 (Enterprise) | `ghcr.io/bigbio/diann-enterprise:2.5.1`    | Enterprise build. Knowledge Base (`--enable_kb`) + extra report QC metrics. Requires a license. See [DIA-NN Enterprise](#dia-nn-enterprise). |
+| `diann_v2_8_0_enterprise` | 2.8.0 (Enterprise) | `ghcr.io/bigbio/diann-enterprise:2.8.0`    | Enterprise build. Protein-level normalisation (`--protein_norm`), quantification q-value hints. Requires a license.                          |
 
 **Version-dependent features:** Some parameters are only available with newer DIA-NN versions. The pipeline handles version compatibility automatically:
 
 - **QuantUMS** (`--quantums`): Requires >= 1.9.2. The `--direct-quant` flag is automatically skipped for DIA-NN 1.8.x where direct quantification is the only mode.
 - **DDA mode** (`--dda`): Requires >= 2.3.2. The pipeline will error if enabled with an older version.
+- **Quantification q-value hints and protein-level normalisation** (`--quant_qvalue`, `--protein_quant_qvalue`, `--protein_norm`): Require >= 2.8.0 (`diann_v2_8_0_enterprise`). The pipeline will error if set with an older version.
 - **InfinDIA** (`--enable_infin_dia`): Requires >= 2.3.0. DIA-NN pre-searches all MS files against the FASTA (`--pre-search`), and the resulting empirical library replaces the in-silico predicted library. DIA-NN holds the whole FASTA in memory during the pre-search, so very large databases need more memory than the 72 GB first requested for `INFIN_DIA_PRESEARCH`; with a 12.4-million-protein gut metagenome catalogue and 21 runs, the pre-search used 256 GB on 64 CPUs.
 
 Usage:
@@ -551,9 +553,9 @@ nextflow run bigbio/quantmsdiann \
 
 ### DIA-NN Enterprise
 
-The **DIA-NN Enterprise** build (profile `diann_v2_5_1_enterprise`) adds the **Knowledge Base** option (`--enable_kb` → DIA-NN `--kb`), which boosts identifications — most noticeably on human samples (e.g. immunopeptidomics, single-cell-like amounts), with smaller gains on other data. It also emits extra QC metrics in the main report (e.g. protein-level `Empirical.Quality`, peak-shape metrics). `--kb` is applied only to the first-pass search; it is ignored in the second pass and in library generation. The Enterprise profile enables Knowledge Base **by default** — disable it for a run with `--enable_kb false`.
+The **DIA-NN Enterprise** build (profiles `diann_v2_5_1_enterprise` and `diann_v2_8_0_enterprise`) adds the **Knowledge Base** option (`--enable_kb` → DIA-NN `--kb`), which boosts identifications — most noticeably on human samples (e.g. immunopeptidomics, single-cell-like amounts), with smaller gains on other data. It also emits extra QC metrics in the main report (e.g. protein-level `Empirical.Quality`, peak-shape metrics). `--kb` is applied only to the first-pass search; it is ignored in the second pass and in library generation. The Enterprise profile enables Knowledge Base **by default** — disable it for a run with `--enable_kb false`.
 
-Enterprise requires a **license key** and a **private container** (`ghcr.io/bigbio/diann-enterprise:2.5.1`, built from the Enterprise recipe in [quantms-containers](https://github.com/bigbio/quantms-containers)). The image bundles the binary and the Knowledge Base model but **no license**.
+Enterprise requires a **license key** and a **private container** (`ghcr.io/bigbio/diann-enterprise:2.5.1` or `:2.8.0`, built from the Enterprise recipes in [quantms-containers](https://github.com/bigbio/quantms-containers)). The image bundles the binary and the Knowledge Base model but **no license**. DIA-NN 2.8.0 is only available as an Enterprise build.
 
 ```bash
 nextflow run bigbio/quantmsdiann \

@@ -130,6 +130,8 @@ class BlockedFlags {
             '--export-quant', '--site-ms1-quant',
             '--channel-run-norm', '--channel-spec-norm',
             '--no-prot-inf',
+            // Pipeline-managed (DIA-NN >= 2.8.0): quant_qvalue, protein_quant_qvalue, protein_norm
+            '--quant-qvalue', '--protein-quant-qvalue', '--prot-norm',
         ],
         FINE_TUNE_MODELS: [
             // Pipeline-managed: tuning flags set from enable_fine_tuning, tune_fr, tune_lr params

@@ -72,6 +72,15 @@ workflow DIA {
         error("${enabled.join(', ')} require DIA-NN >= 2.0. Current version: ${params.diann_version}. Use -profile diann_v2_1_0 or later")
     }
 
+    // Version guard for DIA-NN 2.8.0 features
+    if ((params.quant_qvalue != null || params.protein_quant_qvalue != null || params.protein_norm) && VersionUtils.versionLessThan(params.diann_version, '2.8.0')) {
+        def enabled = []
+        if (params.quant_qvalue != null) enabled << '--quant-qvalue'
+        if (params.protein_quant_qvalue != null) enabled << '--protein-quant-qvalue'
+        if (params.protein_norm) enabled << '--prot-norm'
+        error("${enabled.join(', ')} require DIA-NN >= 2.8.0. Current version: ${params.diann_version}. Use -profile diann_v2_8_0_enterprise")
+    }
+
     // Version guard for model fine-tuning
     if (params.enable_fine_tuning && VersionUtils.versionLessThan(params.diann_version, '2.3.2')) {
         error("Model fine-tuning requires DIA-NN >= 2.3.2. Current version: ${params.diann_version}. Use -profile diann_v2_3_2 or later")
@@ -84,7 +93,7 @@ workflow DIA {
 
     // Enterprise guard: the Knowledge Base (--kb) is only available in the DIA-NN Enterprise build
     if (params.enable_kb && !params.diann_enterprise) {
-        error("--enable_kb requires the DIA-NN Enterprise build. Use -profile diann_v2_5_1_enterprise.")
+        error("--enable_kb requires the DIA-NN Enterprise build. Use -profile diann_v2_5_1_enterprise or diann_v2_8_0_enterprise.")
     }
     // Enterprise needs a license: either --diann_license <file> or a key bundled next to the binary
     if (params.enable_kb && !params.diann_license) {

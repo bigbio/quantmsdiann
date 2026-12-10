@@ -50,6 +50,12 @@ process FINAL_QUANTIFICATION {
     // Strip flags managed by the pipeline from extra_args to prevent silent conflicts.
     // Blocked flags are defined centrally in lib/BlockedFlags.groovy — edit there, not here.
     args = BlockedFlags.strip('FINAL_QUANTIFICATION', args, log)
+    // --no-prot-norm in extra_args would come after --prot-norm and switch protein-level normalisation off again
+    def no_prot_norm = /(?<=^|\s)--no-prot-norm(?=\s|$)/
+    if (params.protein_norm && args =~ no_prot_norm) {
+        log.warn "DIA-NN: '--no-prot-norm' in extra_args conflicts with --protein_norm and will be stripped from FINAL_QUANTIFICATION."
+        args = args.replaceAll(no_prot_norm, '').trim()
+    }
 
     def values = calibration_values.trim().split(',')
     if ((params.mass_acc_automatic || params.scan_window_automatic) && values[0] != '0') {
@@ -88,6 +94,10 @@ process FINAL_QUANTIFICATION {
     diann_site_ms1_quant = params.site_ms1_quant ? "--site-ms1-quant" : ""
     diann_channel_run_norm = params.channel_run_norm ? "--channel-run-norm" : ""
     diann_channel_spec_norm = params.channel_spec_norm ? "--channel-spec-norm" : ""
+    // DIA-NN >= 2.8.0 (older versions are rejected in workflows/dia.nf)
+    diann_quant_qvalue = params.quant_qvalue != null ? "--quant-qvalue ${params.quant_qvalue}" : ""
+    diann_protein_quant_qvalue = params.protein_quant_qvalue != null ? "--protein-quant-qvalue ${params.protein_quant_qvalue}" : ""
+    diann_protein_norm = params.protein_norm ? "--prot-norm" : ""
 
     """
     # Notes: if .quant files are passed, mzml/.d files are not accessed, so the name needs to be passed but files
@@ -130,6 +140,9 @@ process FINAL_QUANTIFICATION {
             ${diann_site_ms1_quant} \\
             ${diann_channel_run_norm} \\
             ${diann_channel_spec_norm} \\
+            ${diann_quant_qvalue} \\
+            ${diann_protein_quant_qvalue} \\
+            ${diann_protein_norm} \\
             \${mod_flags} \\
             $args \\
             2>&1 | tee diannsummary.log
