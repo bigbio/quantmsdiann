@@ -21,11 +21,10 @@
                     },
                     "qpx/diann": {
                         "branch": "main",
-                        "git_sha": "0044bdc6fbe65ea6dbe5109ad8c4d57e1bc04dd8",
+                        "git_sha": "fb168b3129d47a7c6a31b9e174799ac6d6d510c3",
                         "installed_by": [
                             "modules"
-                        ],
-                        "patch": "modules/bigbio/qpx/diann/qpx-diann.diff"
+                        ]
                     },
                     "thermorawfileparser": {
                         "branch": "main",
