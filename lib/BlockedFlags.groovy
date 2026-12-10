@@ -64,6 +64,16 @@ class BlockedFlags {
             // Pipeline-managed when fine-tuning: tuned model files passed as process inputs
             '--tokens', '--rt-model', '--im-model', '--fr-model',
         ],
+        INFIN_DIA_PRESEARCH: [
+            // Pipeline-managed: set from params (pre-search and library generation settings)
+            '--pre-search', '--pre-select', '--gen-spec-lib', '--out-lib', '--mass-acc', '--mass-acc-ms1',
+            '--missed-cleavages', '--min-pep-len', '--max-pep-len',
+            '--min-pr-charge', '--max-pr-charge', '--var-mods',
+            '--min-pr-mz', '--max-pr-mz', '--min-fr-mz', '--max-fr-mz',
+            '--met-excision', '--light-models',
+            // These would predict a library from the whole FASTA before the pre-search
+            '--fasta-search', '--predictor', '--use-quant',
+        ],
         PRELIMINARY_ANALYSIS: [
             // Pipeline-managed: set from params and SDRF calibration metadata
             '--use-quant', '--gen-spec-lib', '--out-lib', '--matrices', '--out',
@@ -113,7 +123,9 @@ class BlockedFlags {
             '--direct-quant', '--quant-sel-runs', '--quant-train-runs', '--quant-params',
             // Pipeline-managed: FDR controls (precursor_qvalue, matrix_qvalue, matrix_spec_q)
             '--qvalue', '--matrix-qvalue', '--matrix-spec-q',
-            '--window', '--individual-windows',
+            // Pipeline-managed: reuse the calibration values used to generate the .quant files
+            '--mass-acc', '--mass-acc-ms1', '--window',
+            '--individual-mass-acc', '--individual-windows',
             '--species-genes', '--report-decoys', '--xic', '--no-norm',
             '--export-quant', '--site-ms1-quant',
             '--channel-run-norm', '--channel-spec-norm',

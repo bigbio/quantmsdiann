@@ -5,6 +5,13 @@
         "https://github.com/bigbio/nf-modules.git": {
             "modules": {
                 "bigbio": {
+                    "pmultiqc": {
+                        "branch": "main",
+                        "git_sha": "ba5a72ac04299d5c171e9fec6faaa6da828f4c48",
+                        "installed_by": [
+                            "modules"
+                        ]
+                    },
                     "pridepy": {
                         "branch": "main",
                         "git_sha": "2694907ec41be68998dab141be326f421e71eba6",
@@ -14,7 +21,7 @@
                     },
                     "qpx/diann": {
                         "branch": "main",
-                        "git_sha": "21b7fa083b9400c6a276629fbf3ae8500493d518",
+                        "git_sha": "fb168b3129d47a7c6a31b9e174799ac6d6d510c3",
                         "installed_by": [
                             "modules"
                         ]
@@ -22,13 +29,6 @@
                     "thermorawfileparser": {
                         "branch": "main",
                         "git_sha": "daddf26d8c36e28dffe673949dc340ed6387de9a",
-                        "installed_by": [
-                            "modules"
-                        ]
-                    },
-                    "pmultiqc": {
-                        "branch": "main",
-                        "git_sha": "108392261b83e7e45681c3462a92549ffa1f5db3",
                         "installed_by": [
                             "modules"
                         ]

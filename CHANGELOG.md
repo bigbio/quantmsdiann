@@ -3,6 +3,38 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.4.0dev] bigbio/quantmsdiann
+
+### `Added`
+
+- QPX export fills `feature.scan` from the `*_ms_info.parquet` files when `--mzml_statistics` produces one for every run. qpx keeps only the runs it has MS info for, so the files are not passed when some runs (for example Bruker `.d` or native `.raw`) have none. qpx 1.1.6 or later is required: 1.1.5 wrote DIA-NN 1.8 `MS2.Scan`, a 0-based position among a run's MS2 spectra, as the native scan number.
+
+### `Changed`
+
+- Synced the nf-core template from **4.1.0** to **4.2.1** (infrastructure files only; no pipeline logic changed): updated `.github/` workflows and composite actions (new `pr-comment.yml` and `fix-linting.yml`, which replace `linting_comment.yml` and `fix_linting.yml`), prettier 3.9.10 in `.pre-commit-config.yaml`, nf-schema 2.7.3 plugin, nft-utils 1.2.1 in `nf-test.config`, `.vscode/extensions.json`, `.nf-test` entries in `.gitignore`, the `multiqc_reports.isBound()` guard in `PIPELINE_COMPLETION`, and the template version in `.nf-core.yml` and the README badge.
+- Bumped `qpx` to `1.4.0` (QPX specification 1.4) via the shared `bigbio/qpx/diann` nf-module, which now installs qpx from Bioconda and runs the BioContainers image instead of PyPI and `ghcr.io/bigbio/qpx`, and no longer passes `--compression`, which qpx 1.4.0 ignores (it always writes zstd). In the QPX output, `additional_scores` and `cv_params` of `feature` and `pg` are structs with one field per score or parameter instead of lists of name/value entries; the precursor and global q-values move from `additional_scores` to the `precursor_qvalue` and `global_qvalue` columns; the scores, parameters and additional intensities keep DIA-NN report columns that were dropped before, such as `Empirical.Quality` and `FWHM`, where the report has them (bigbio/qpx#422); `sample` gains a `factor_<name>` column for each SDRF `factor value[<name>]` and a `<characteristic>_accession` column with the ontology accessions the SDRF gives a characteristic; `pg` gains `anchor_run`, the first run of `grouped_runs`; the dataset adds a `pepmap` view (every protein each target peptidoform maps to), a `protein` view (from the FASTA) and a copy of the SDRF (`<prefix>.sdrf.tsv`); feature ids change.
+- Removed the stale `--diann_speclib` references from the documentation. The parameter is named `--speclib` (`nextflow.config`, `nextflow_schema.json`, and the `params.speclib` branch in `workflows/dia.nf` that skips `INSILICO_LIBRARY_GENERATION`); `--diann_speclib` was never read by the pipeline, so anyone following the GUI-flag mapping table in `docs/usage.md` would have their spectral library silently ignored and an in-silico library predicted from the FASTA instead. Passing `--diann_speclib` is flagged by nf-schema parameter validation as unrecognised. The workflow diagram (`docs/images/quantmsdiann_workflow.svg`) now also reads `skip if --speclib`.
+
+### `Fixed`
+
+- Reuse the mass accuracy and scan window that generated the `.quant` files in `FINAL_QUANTIFICATION`. `--mass-acc`, `--mass-acc-ms1` and `--window` are now pipeline-managed in that step.
+- Do not fail DIA-NN steps when `diann_config.cfg` contains no modification flags.
+- Preserve absent SDRF mass tolerances as unknown when automatic mass-accuracy calibration is enabled and preliminary analysis is run. Report the selected calibration mode instead of a misleading default-tolerance warning. Manual fallback and calibration-failure warnings remain; malformed or incomplete SDRF value/unit pairs are rejected in either mode.
+- Record the pmultiqc version in `versions.yml`. The `bigbio/pmultiqc` module called `multiqc --pmultiqc_version`, which MultiQC 1.35 rejects, so the version was empty; it now calls `--pmultiqc-version`.
+- **InfinDIA:** `--enable_infin_dia` passed `--infin-dia`, which is not a DIA-NN option, to the in-silico library step. DIA-NN ignored it and predicted a library for the whole FASTA. A new `INFIN_DIA_PRESEARCH` step now runs `--pre-search` on the MS files, and its library replaces the predicted one. `--enable_infin_dia` now stops with an error when combined with `--speclib` or `--enable_fine_tuning`.
+- **In-silico library ignored the SDRF m/z range** ([#142](https://github.com/bigbio/quantmsdiann/issues/142)). `INSILICO_LIBRARY_GENERATION` appended `--min/max-pr-mz` and `--min/max-fr-mz` from the params after the SDRF-derived flags in `diann_config.cfg`; DIA-NN keeps the last value of a repeated flag, so the params defaults (400-2400 precursor m/z) always won, while the per-run steps used the SDRF range. The SDRF range now takes precedence and the params fill in only a limit the SDRF does not give (logged when skipped).
+- **`-resume` re-ran the DIA-NN steps on every launch** ([#143](https://github.com/bigbio/quantmsdiann/issues/143)). `PRELIMINARY_ANALYSIS`, `ASSEMBLE_EMPIRICAL_LIBRARY` and `INDIVIDUAL_ANALYSIS` (`VersionUtils.isNativeRawMode`) and `FINAL_QUANTIFICATION` and `DIANN_MSSTATS` (`VersionUtils.resolvePrecursorQvalue`) passed the whole `params` map from their script blocks, so Nextflow hashed every parameter, including the launch-time `trace_report_suffix`. The helpers now take only the two values they read.
+- **Singularity CI:** the `Singularity [...]` jobs of `extended_ci.yml` failed in `Install Singularity with defaults` since `ubuntu-latest` moved to Ubuntu 26.04: singularity-ce 4.0.0, which the action builds from source, does not compile with C23, that compiler's default (`starter.h: cannot use keyword 'false' as enumeration constant`). The job now runs on `ubuntu-24.04`, where it last passed.
+- **PR comment poster and webhook URL:** `pr-comment.yml` posts with a write token but took the PR number and the sticky-comment header from the producer's artifact, which a fork PR controls. A fork PR could therefore comment on any PR of the repository, either by naming its number or by putting a newline and a second `pr_number=` line in `header.txt`. The header must now be a plain identifier, and the comment is posted only when the named PR's head commit is the commit of the triggering run, which also skips results a newer push has made stale. The start-up parameter summary added in this release would also print `hook_url` (a Slack or Teams webhook URL that lets anyone post to the channel) when it is set; it is now excluded with `validation.summary.hideParams`.
+- Parameters are now validated against `nextflow_schema.json` at start-up (`UTILS_NFSCHEMA_PLUGIN` was vendored but never called), and the run stops when a parameter name from an older release is set (e.g. `--diann_extra_args`, `--diann_normalize`, `--protein_level_fdr_cutoff`), naming its replacement. Before, such keys were dropped silently and the defaults were used ([#132](https://github.com/bigbio/quantmsdiann/issues/132)).
+- **Native `.raw`/`.d` staging:** `PRELIMINARY_ANALYSIS`, `INDIVIDUAL_ANALYSIS` and `ASSEMBLE_EMPIRICAL_LIBRARY` no longer use `stageInMode 'copy'`, which copied every input (including the predicted spectral library) into every task; only the MS file is now materialised in place. On a 145-file run this removed ~18.7 TB of duplicated library copies.
+
+### `Dependencies`
+
+| Dependency | Old version | New version |
+| ---------- | ----------- | ----------- |
+| `qpx`      | 1.1.4       | 1.4.0       |
+
 ## [2.3.0] bigbio/quantmsdiann — Guangzhou - 2026-08-14
 
 ### `Added`

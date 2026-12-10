@@ -4,13 +4,12 @@ process ASSEMBLE_EMPIRICAL_LIBRARY {
     label 'diann'
     label 'error_retry'
 
-    // DIA-NN's native Thermo .raw reader fails on symlinked files (Thermo SDK limitation).
-    // Use 'copy' when .raw files are passed directly to DIA-NN (DIA-NN >= 2.1.0 without TRFP conversion).
-    stageInMode { VersionUtils.isNativeRawMode(params) ? 'copy' : 'symlink' }
+    // DIA-NN cannot read a symlinked Thermo .raw; only the MS files are copied, in the script.
+    stageInMode 'symlink'
 
     container "${ workflow.containerEngine == 'singularity' && !task.ext.singularity_pull_docker_container ?
-        'https://containers.biocontainers.pro/s3/SingImgsRepo/diann/v1.8.1_cv1/diann_v1.8.1_cv1.img' :
-        'docker.io/biocontainers/diann:v1.8.1_cv1' }"
+        'oras://ghcr.io/bigbio/diann-public-sif:1.8.1' :
+        'ghcr.io/bigbio/diann-public:1.8.1' }"
 
     input:
     // In this step the real files are passed, and not the names
@@ -57,7 +56,13 @@ process ASSEMBLE_EMPIRICAL_LIBRARY {
     diann_channel_run_norm = params.channel_run_norm ? "--channel-run-norm" : ""
     diann_channel_spec_norm = params.channel_spec_norm ? "--channel-spec-norm" : ""
 
+    stage_ms_files = VersionUtils.isNativeRawMode(params.mzml_convert, params.diann_version) ?
+        (ms_files as List).collect { f ->
+            "if [ -L '${f}' ]; then cp -rL '${f}' '${f}.__staged' && rm -f '${f}' && mv '${f}.__staged' '${f}'; fi"
+        }.join('\n    ') : ':'
+
     """
+    ${stage_ms_files}
     # Precursor Tolerance value was: ${meta['precursormasstolerance']}
     # Fragment Tolerance value was: ${meta['fragmentmasstolerance']}
     # Precursor Tolerance unit was: ${meta['precursormasstoleranceunit']}
@@ -66,7 +71,8 @@ process ASSEMBLE_EMPIRICAL_LIBRARY {
     ls -lcth
 
     # Extract --var-mod, --fixed-mod, and --monitor-mod flags from diann_config.cfg
-    mod_flags=\$(grep -oP '(--var-mod\\s+\\S+|--fixed-mod\\s+\\S+|--monitor-mod\\s+\\S+|--lib-fixed-mod\\s+\\S+|--original-mods|--channels\\s+.+)' ${diann_config} | tr '\\n' ' ')
+    # grep exits 1 when an unmodified sample has no matching flags.
+    mod_flags=\$({ grep -oP '(--var-mod\\s+\\S+|--fixed-mod\\s+\\S+|--monitor-mod\\s+\\S+|--lib-fixed-mod\\s+\\S+|--original-mods|--channels\\s+.+)' "${diann_config}" || test \$? -eq 1; } | tr '\\n' ' ')
 
     diann   --f ${(ms_files as List).join(' --f ')} \\
             --lib ${lib} \\
