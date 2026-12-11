@@ -3,6 +3,12 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### `Changed`
+
+- Bumped `sdrf-pipelines` to `2.0.0`, which implements SDRF-Proteomics v2.0.0, in the SDRF parsing step. `diann_design.tsv` and `diann_config.cfg` are unchanged: on the CI SDRFs, `parse_sdrf convert-diann` writes identical files with 0.1.5 and 2.0.0 for DIA-NN 1.8.1, 2.1.0 and 2.5.1, with and without `--mod_localization` ([#154](https://github.com/bigbio/quantmsdiann/pull/154)).
+
 ## [2.4.0] bigbio/quantmsdiann — Valencia - 2026-12-10
 
 ### `Added`
