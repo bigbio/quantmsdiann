@@ -7,7 +7,7 @@
                 "bigbio": {
                     "pmultiqc": {
                         "branch": "main",
-                        "git_sha": "ba5a72ac04299d5c171e9fec6faaa6da828f4c48",
+                        "git_sha": "eeb0a7843812313757892588f5e342b2890822f9",
                         "installed_by": [
                             "modules"
                         ]

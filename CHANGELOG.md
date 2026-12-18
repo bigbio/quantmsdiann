@@ -3,13 +3,7 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
-
-### `Changed`
-
-- Bumped `sdrf-pipelines` to `2.0.0`, which implements SDRF-Proteomics v2.0.0, in the SDRF parsing step. `diann_design.tsv` and `diann_config.cfg` are unchanged: on the CI SDRFs, `parse_sdrf convert-diann` writes identical files with 0.1.5 and 2.0.0 for DIA-NN 1.8.1, 2.1.0 and 2.5.1, with and without `--mod_localization` ([#154](https://github.com/bigbio/quantmsdiann/pull/154)).
-
-## [2.4.0] bigbio/quantmsdiann — Valencia - 2026-12-10
+## [2.4.0] bigbio/quantmsdiann — Valencia - 2026-12-18
 
 ### `Added`
 
@@ -19,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Changed`
 
+- Bumped `sdrf-pipelines` to `2.0.0`, which implements SDRF-Proteomics v2.0.0, in the SDRF parsing step. `diann_design.tsv` and `diann_config.cfg` are unchanged: on the CI SDRFs, `parse_sdrf convert-diann` writes identical files with 0.1.5 and 2.0.0 for DIA-NN 1.8.1, 2.1.0 and 2.5.1, with and without `--mod_localization` ([#154](https://github.com/bigbio/quantmsdiann/pull/154)).
+- Bumped `pmultiqc` to `0.0.49` (shared `bigbio/pmultiqc` nf-module). The DIA-NN section no longer crashes when there is no SDRF, the contaminants score of the heatmap uses `--contaminant-affix`, DIA LOWESS is faster, and QPX retention-time plots are skipped when the dataset has no retention times ([bigbio/pmultiqc v0.0.49](https://github.com/bigbio/pmultiqc/releases/tag/v0.0.49)).
 - Bumped `qpx` to `1.4.0` (QPX specification 1.4) via the shared `bigbio/qpx/diann` nf-module, which now installs qpx from Bioconda and runs the BioContainers image instead of PyPI and `ghcr.io/bigbio/qpx`, and no longer passes `--compression`, which qpx 1.4.0 ignores (it always writes zstd). In the QPX output, `additional_scores` and `cv_params` of `feature` and `pg` are structs with one field per score or parameter instead of lists of name/value entries; the precursor and global q-values move from `additional_scores` to the `precursor_qvalue` and `global_qvalue` columns; the scores, parameters and additional intensities keep DIA-NN report columns that were dropped before, such as `Empirical.Quality` and `FWHM`, where the report has them (bigbio/qpx#422); `sample` gains a `factor_<name>` column for each SDRF `factor value[<name>]` and a `<characteristic>_accession` column with the ontology accessions the SDRF gives a characteristic; `pg` gains `anchor_run`, the first run of `grouped_runs`; the dataset adds a `pepmap` view (every protein each target peptidoform maps to), a `protein` view (from the FASTA) and a copy of the SDRF (`<prefix>.sdrf.tsv`); feature ids change ([#152](https://github.com/bigbio/quantmsdiann/pull/152)).
 - The default DIA-NN 1.8.1 images are now `ghcr.io/bigbio/diann-public:1.8.1` (Docker) and `oras://ghcr.io/bigbio/diann-public-sif:1.8.1` (Singularity). The BioContainers depot that served the previous Singularity image no longer responds, so every Singularity run on the default version failed at image pull ([#129](https://github.com/bigbio/quantmsdiann/pull/129)).
 - **Summary step (pmultiqc):** `msstats_in.csv` is no longer staged into it. pmultiqc then builds the same peptide and protein tables from the DIA-NN report, which it already reads, instead of loading the MSstats CSV, the step's largest memory cost on large datasets. `msstats_in.csv` is still produced and published ([#124](https://github.com/bigbio/quantmsdiann/pull/124)). The step is now retried on an out-of-memory exit (137 or 140) up to twice, with 72 GB × attempt memory ([#122](https://github.com/bigbio/quantmsdiann/pull/122)).
@@ -45,7 +41,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 | Dependency           | Old version | New version |
 | -------------------- | ----------- | ----------- |
 | `qpx`                | 1.1.2       | 1.4.0       |
-| `pmultiqc`           | 0.0.47      | 0.0.48      |
+| `pmultiqc`           | 0.0.47      | 0.0.49      |
+| `sdrf-pipelines`     | 0.1.5       | 2.0.0       |
 | `nf-schema` (plugin) | 2.6.1       | 2.7.3       |
 | nf-core template     | 4.1.0       | 4.2.1       |
 
