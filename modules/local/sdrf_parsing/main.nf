@@ -30,6 +30,29 @@ process SDRF_PARSING {
         $args \\
         2>&1 | tee ${sdrf.baseName}_parsing.log
 
+    # DIA-NN 1.8.x ignores a --monitor-mod that names no --var-mod, such as the UNIMOD:21 that
+    # sdrf-pipelines writes for Phospho. Naming it Phospho is not enough either: DIA-NN renames a
+    # --var-mod Phospho to UniMod:21, so the sites are never scored and the empirical library drops
+    # every phosphopeptide. The monitored --var-mod and its --monitor-mod are both named UniMod:21.
+    python <<'EOF'
+    import re
+    from sdrf_pipelines.converters.diann.modifications import DiannModificationConverter
+
+    with open('diann_config.cfg') as handle:
+        config = handle.read()
+    find = DiannModificationConverter().find_unimod_by_name
+    monitored = set(re.findall(r'--monitor-mod (UNIMOD:\\d+)', config))
+
+    def rename(match):
+        accession = find(match.group(1))
+        return '--var-mod ' + (accession.replace('UNIMOD', 'UniMod') if accession in monitored else match.group(1)) + ','
+
+    config = re.sub(r'--var-mod ([^,\\s]+),', rename, config)
+    config = re.sub(r'--monitor-mod UNIMOD:(\\d+)', r'--monitor-mod UniMod:\\1', config)
+    with open('diann_config.cfg', 'w') as handle:
+        handle.write(config)
+    EOF
+
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":
         sdrf-pipelines: \$(parse_sdrf --version 2>/dev/null | awk -F ' ' '{print \$2}')

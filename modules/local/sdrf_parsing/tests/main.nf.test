@@ -1,0 +1,42 @@
+nextflow_process {
+
+    name "Convert an SDRF into the DIA-NN design and configuration"
+    script "../main.nf"
+    process "SDRF_PARSING"
+    tag "sdrf_parsing"
+
+    test("DIA-NN 1.8.1 monitors a modification under its UniMod name") {
+        when {
+            params {
+                enable_mod_localization = true
+                mod_localization = 'Phospho (S),Phospho (T),Phospho (Y)'
+                diann_version = '1.8.1'
+            }
+            process {
+                """
+                def sdrf = file("${launchDir}/phospho.sdrf.tsv")
+                sdrf.text = [
+                    ['source name', 'characteristics[organism]', 'characteristics[biological replicate]', 'assay name',
+                     'comment[data file]', 'comment[fraction identifier]', 'comment[technical replicate]', 'comment[label]',
+                     'comment[cleavage agent details]', 'comment[modification parameters]', 'comment[modification parameters]',
+                     'comment[proteomics data acquisition method]', 'comment[precursor mass tolerance]',
+                     'comment[fragment mass tolerance]'],
+                    ['sample 1', 'Homo sapiens', '1', 'run 1', 'run_1.mzML', '1', '1', 'AC=MS:1002038;NT=label free sample',
+                     'AC=MS:1001251;NT=Trypsin', 'NT=Carbamidomethyl;AC=UNIMOD:4;TA=C;MT=Fixed',
+                     'NT=Phospho;AC=UNIMOD:21;TA=S,T,Y;MT=Variable', 'NT=Data-Independent Acquisition;AC=NCIT:C161786',
+                     '10 ppm', '20 ppm'],
+                ].collect { row -> row.join('\\t') + '\\n' }.join()
+                input[0] = sdrf
+                """
+            }
+        }
+        then {
+            assert process.success
+            def config = path(process.out.ch_diann_cfg[0]).text
+            assert config.contains('--var-mod UniMod:21,79.966331,STY')
+            assert config.contains('--monitor-mod UniMod:21')
+            assert config.contains('--fixed-mod Carbamidomethyl,57.021464,C')
+            assert !config.contains('UNIMOD')
+        }
+    }
+}
